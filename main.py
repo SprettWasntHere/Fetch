@@ -3,6 +3,7 @@ import random
 import threading
 from time import sleep
 import tkinter as tk
+from tkinterdnd2 import TkinterDnD
 
 from download import run_download
 from texts import DOWNLOAD_TEXTS
@@ -29,7 +30,7 @@ import converter_tab
 
 class MediaDownloaderApp:
     def __init__(self):
-        self.root = tk.Tk()
+        self.root = TkinterDnD.Tk()
         self.root.title(FETCH_TITLE)
         self.root.overrideredirect(True)
         self.root.configure(bg=shared.WIN95_TEAL)
@@ -145,6 +146,7 @@ class MediaDownloaderApp:
         )
         self.fetch_tab_btn.pack(side="left", padx=(0, 2))
 
+        # Change name of converter at some point
         self.converter_tab_btn = tk.Button(
             tab_bar, text=" Unfinished Converter ", bg=bg, fg=text_fg, bd=2, relief=tk.RAISED, font=WIN95_FONT,
             command=lambda: self.switch_tab("converter"), activebackground=bg, activeforeground=text_fg

@@ -3,6 +3,8 @@ import threading
 import tkinter as tk
 from tkinter import filedialog
 
+from tkinterdnd2 import DND_FILES
+
 import shared
 from shared import WIN95_FONT, WIN95_FONT_BOLD, WIN95_DEFAULT_BTN_TEXT, save_config, escape_ansi
 from download import parse_urls_from_txt
@@ -106,6 +108,8 @@ class FetchTab(tk.Frame):
         tk.Label(form, text="Media URL:", bg=bg, fg=text_fg, font=WIN95_FONT).grid(row=0, column=0, sticky="w", pady=2)
         self.url_entry = tk.Entry(form, bg=white, fg=text_fg, bd=2, relief=tk.SUNKEN, font=WIN95_FONT)
         self.url_entry.grid(row=0, column=1, columnspan=2, sticky="ew", padx=(8, 4), pady=2)
+        self.url_entry.drop_target_register(DND_FILES)
+        self.url_entry.dnd_bind("<<Drop>>", self._drop_txt_urls)
 
         url_btns = tk.Frame(form, bg=bg)
         url_btns.grid(row=0, column=3, sticky="e", pady=2)
@@ -269,17 +273,44 @@ class FetchTab(tk.Frame):
         )
         if not txt_path:
             return
-        try:
-            urls = parse_urls_from_txt(txt_path)
-            if not urls:
-                self.log_status("No valid http(s) URLs found in selected .txt file.")
-                return
-            self.batch_urls = urls
-            self.url_entry.delete(0, tk.END)
-            self.url_entry.insert(0, f"[Batch: {len(urls)} URLs from {os.path.basename(txt_path)}]")
-            self.log_status(f"Loaded {len(urls)} URLs from {os.path.basename(txt_path)}.")
-        except Exception as e:
-            self.log_status(f"Failed to read .txt file: {e}")
+        self._load_txt_files([txt_path])
+
+    def _drop_txt_urls(self, event):
+        txt_paths = [
+            path for path in self.tk.splitlist(event.data)
+            if os.path.splitext(path)[1].lower() == ".txt"
+        ]
+        if not txt_paths:
+            self.log_status("Drop a .txt file containing URLs onto the URL field.")
+            return
+        self._load_txt_files(txt_paths)
+        return "copy"
+
+    def _load_txt_files(self, txt_paths):
+        urls = []
+        readable_file_count = 0
+        for txt_path in txt_paths:
+            try:
+                urls.extend(parse_urls_from_txt(txt_path))
+                readable_file_count += 1
+            except (OSError, UnicodeError) as e:
+                self.log_status(f"Failed to read {os.path.basename(txt_path)}: {e}")
+
+        if not urls and readable_file_count:
+            self.log_status("No valid http(s) URLs found in .txt file(s).")
+            return
+        if not urls:
+            return
+
+        self.batch_urls = urls
+        source = (
+            os.path.basename(txt_paths[0])
+            if len(txt_paths) == 1
+            else f"{len(txt_paths)} files"
+        )
+        self.url_entry.delete(0, tk.END)
+        self.url_entry.insert(0, f"[Batch: {len(urls)} URLs from {source}]")
+        self.log_status(f"Loaded {len(urls)} URLs from {source}.")
 
     def _browse_cookie_file(self):
         p = filedialog.askopenfilename(title="Select cookies.txt", filetypes=[("Text / Cookie files", "*.txt"), ("All files", "*.*")])

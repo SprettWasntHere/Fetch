@@ -1,7 +1,6 @@
-import os
 import tkinter as tk
 import shared
-from shared import AVAILABLE_THEMES, DEFAULT_THEME, WIN95_FONT, WIN95_FONT_BOLD, resource_path
+from shared import WIN95_FONT, WIN95_FONT_BOLD
 
 
 def apply_theme_to_tree(root_widget, title_label=None, title_bar=None, white_containers=()):

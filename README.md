@@ -15,6 +15,6 @@ Fetch is an ad-free alternative to these sites, enjoy your free downloading.
 
 # Build instructions
 1. Download the project zip or use git clone to download the repo.
-2. Make sure you have PyInstaller installed.
+2. Install the project dependencies with `python -m pip install -r requirements.txt`.
 3. Run build.bat
 4. Done
