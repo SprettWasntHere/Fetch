@@ -69,6 +69,25 @@ def _parse_audio_bitrate(quality_choice):
     return q if q.isdigit() else "192"
 
 
+def _download_403_retry(yt_dlp, track_opts, track_url, track_title, log_callback):
+    max_attempts = 3
+    for attempt in range(max_attempts):
+        try:
+            with yt_dlp.YoutubeDL(track_opts) as ydl:
+                ydl.download([track_url])
+            return
+        except yt_dlp.utils.DownloadError as error:
+            if "HTTP Error 403" not in str(error) or attempt == max_attempts - 1:
+                raise
+
+            delay = 2 ** (attempt + 1)
+            log_callback(
+                f"HTTP 403 downloading '{track_title}'. Refreshing media URL "
+                f"and retrying in {delay}s ({attempt + 2}/{max_attempts})."
+            )
+            time.sleep(delay)
+
+
 def _apply_cookie_opts(
     opts,
     cookie_mode="None",
@@ -361,7 +380,7 @@ def run_download(
         track_opts = {
             "quiet": True,
             "no_warnings": True,
-            "concurrent_fragment_downloads": 4,
+            "concurrent_fragment_downloads": 1,
             "outtmpl": os.path.join(target_dir, "%(title)s [%(id)s].%(ext)s"),
         }
 
@@ -467,8 +486,9 @@ def run_download(
         track_opts["progress_hooks"] = [ydl_hook]
 
         try:
-            with yt_dlp.YoutubeDL(track_opts) as ydl:
-                ydl.download([track_url])
+            _download_403_retry(
+                yt_dlp, track_opts, track_url, track_title, log_callback
+            )
 
             with progress_lock:
                 completed_tracks[0] += 1
@@ -525,7 +545,7 @@ def run_download(
     if total_tracks >= 100:
         max_workers, batch_size, pause_duration = 1, 1, 0
     else:
-        max_workers = min(4, total_tracks)
+        max_workers = min(2, total_tracks)
         batch_size = 10 if total_tracks >= 20 else total_tracks
 
         if total_tracks >= 50:
