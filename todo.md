@@ -5,8 +5,8 @@
 
 - <strike>cancel/stop download button</strike>
 
-- <strike>get urls from text file for batch downloading</strike>
-    - drag and drop would be cool
+- <strike>get urls from text file for batch downloading
+    - drag and drop would be cool </strike>
 
 - <strike>open download folder checkbox (for instantly opening the directory where the media is downloaded)</strike>
 
