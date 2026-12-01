@@ -287,10 +287,10 @@ def run_download(
     cancelled_flag = [False]
 
     task_start_time = time.monotonic()
-    active_speeds = {}          # task_idx -> speed_bps
-    track_downloaded = {}       # task_idx -> bytes downloaded so far
-    track_totals = {}           # task_idx -> estimated/known total bytes
-    track_done_set = set()      # task_idx finished/failed
+    active_speeds = {}
+    track_downloaded = {}
+    track_totals = {}
+    track_done_set = set()
 
     def _compute_overall_metrics(task_idx=None, speed_bps=None, downloaded_bytes=None, total_bytes=None, mark_done=False):
         with progress_lock:
@@ -310,7 +310,6 @@ def run_download(
                     if known_total:
                         track_downloaded[task_idx] = known_total
 
-            # Aggregate progress percentage across all tracks
             partial_sum = 0.0
             for i in range(total_tracks):
                 if i in track_done_set:
@@ -322,10 +321,8 @@ def run_download(
                         partial_sum += min(1.0, max(0.0, t_dl / t_tot))
             overall_pct = min(100.0, (partial_sum / total_tracks) * 100.0)
 
-            # Aggregate download speed across active downloads
             agg_speed_bps = sum(active_speeds.values())
 
-            # Estimate remaining bytes across all tracks
             known_totals_list = [track_totals[i] for i in track_totals if track_totals[i] > 0]
             avg_track_size = (sum(known_totals_list) / len(known_totals_list)) if known_totals_list else 0
 
